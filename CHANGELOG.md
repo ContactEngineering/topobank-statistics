@@ -15,6 +15,11 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
+v1.8.1 (not yet released)
+-------------------------
+
+- MAINT: Works with TopoBank 1.75
+
 v1.8.0 (02Aug26)
 ----------------
 
