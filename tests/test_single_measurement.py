@@ -23,7 +23,7 @@ class _Measurement:
     def __init__(self, topography):
         self._topography = topography
 
-    def topography(self):
+    def read(self):
         return self._topography
 
 
