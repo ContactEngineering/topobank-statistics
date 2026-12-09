@@ -1,5 +1,10 @@
 # Changelog for plugin *topobank-statistics*
 
+## 1.8.1 (not yet released)
+
+- MAINT: Read measurements with `Topography.read`, as TopoBank 1.75 removes
+  `Topography.topography`
+
 ## 1.8.0 (2026-08-02)
 
 - ENH: Warn about RMS-slope outliers and report the trimmed RMS slope, also in the

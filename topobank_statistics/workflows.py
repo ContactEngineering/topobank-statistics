@@ -54,7 +54,7 @@ class HeightDistribution(WorkflowImplementation):
 
         # Get low level topography from SurfaceTopography model
         with timer("read topography"):
-            topography = analysis.subject.topography()
+            topography = analysis.subject.read()
 
         # Get parameters
         bins = self.kwargs.bins
@@ -359,7 +359,7 @@ class SlopeDistribution(WorkflowImplementation):
 
         # Get low level topography from SurfaceTopography model
         with timer("read topography"):
-            topography = analysis.subject.topography()
+            topography = analysis.subject.read()
 
         # Get parameters
         bins = self.kwargs.bins
@@ -492,7 +492,7 @@ class CurvatureDistribution(WorkflowImplementation):
 
         # Get low level topography from SurfaceTopography model
         with timer("read topography"):
-            topography = analysis.subject.topography()
+            topography = analysis.subject.read()
 
         bins = self.kwargs.bins
         wfac = self.kwargs.wfac
@@ -753,7 +753,7 @@ def scale_dependent_roughness_parameter(
     topography_name = topography.name
 
     with timer("read topography"):
-        topography = topography.topography()
+        topography = topography.read()
 
     series = []
     alerts = []
@@ -1079,7 +1079,7 @@ class RoughnessParameters(WorkflowImplementation):
 
         # Get low level topography from SurfaceTopography model
         with timer("read topography"):
-            topography = analysis.subject.topography()
+            topography = analysis.subject.read()
 
         # noinspection PyBroadException
         try:
@@ -1287,7 +1287,7 @@ def _workflow(
 
     # Switch to low level topography from SurfaceTopography model
     with timer("read topography"):
-        topography = topography.topography()
+        topography = topography.read()
 
     alerts = []  # list of dicts with keys 'alert_class', 'message'
     series = []  # list of dicts with series data, keys: 'name', 'x', 'y', 'visible'
