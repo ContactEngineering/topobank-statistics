@@ -19,6 +19,8 @@ v1.8.1 (not yet released)
 -------------------------
 
 - MAINT: Works with TopoBank 1.75
+- BUG: The averages over a dataset of the PSD, autocorrelation and variable-bandwidth
+  analysis are available along y again, computed from the maps of the dataset
 - DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ
 
 v1.8.0 (02Aug26)

@@ -634,6 +634,7 @@ the same unit.
             "1D PSD along x",
             "{}⁻¹",
             "{}³",
+            yname="1D PSD along y",
             window=self.kwargs.window,
             nb_points_per_decade=self.kwargs.nb_points_per_decade,
             folder=analysis.folder,
@@ -689,6 +690,7 @@ class Autocorrelation(WorkflowImplementation):
             "Along x",
             "{}",
             "{}²",
+            yname="Along y",
             nb_points_per_decade=self.kwargs.nb_points_per_decade,
             folder=analysis.folder,
             timer=timer,
@@ -742,6 +744,7 @@ class VariableBandwidth(WorkflowImplementation):
             "Profile decomposition along x",
             "{}",
             "{}",
+            yname="Profile decomposition along y",
             nb_points_per_decade=nb_points_per_decade,
             folder=analysis.folder,
             timer=timer,
@@ -1443,6 +1446,17 @@ def _workflow(
     )
 
 
+class TransposedContainerProxy(ContainerProxy):
+    """Like `ContainerProxy`, but yields each measurement transposed, so that
+    a profile function evaluates it along y instead of along x."""
+
+    def __iter__(self):
+        return TransposedContainerProxy(self._obj)
+
+    def __next__(self):
+        return super().__next__().transpose()
+
+
 def _workflow_for_surface(
     surface,
     progress_recorder,
@@ -1453,58 +1467,82 @@ def _workflow_for_surface(
     xname,
     xunit,
     yunit,
+    yname=None,
     folder=None,
     timer=None,
     **kwargs,
 ):
-    """Calculate average analysis result for a surface."""
+    """Calculate average analysis result for a surface.
+
+    The profile function is averaged along x over all measurements and, if
+    `yname` is given, along y over the measurements that are maps (line scans
+    have no y direction).
+    """
     if timer is None:
         timer = Timer()
 
     topographies = ContainerProxy(surface.topography_set.all())
     unit = suggest_length_unit(topographies, "log")
 
+    # Directions to average: (series name, container). Along y, only maps
+    # contribute; a line scan has no y direction (its `resolution_y` is null).
+    directions = [(xname, topographies)]
+    if yname is not None:
+        maps = list(surface.topography_set.filter(resolution_y__isnull=False))
+        if len(maps) > 0:
+            directions += [(yname, TransposedContainerProxy(maps))]
+
     series = []
     alerts = []
 
-    # TODO: set_progress(i + 1, n) can report progress > 100% (e.g. on the
-    # final step where i + 1 can exceed n); clamp the reported value to n.
-    progress_callback = (
-        None
-        if progress_recorder is None
-        else lambda i, n: progress_recorder.set_progress(i + 1, n)
-    )
+    # Progress runs over all directions, one step per measurement and direction
+    nb_steps = sum(len(container) for _, container in directions)
+    offset = 0
 
-    try:
-        with timer("compute"):
-            r, A = log_average(
-                topographies,
-                funcname_profile,
-                unit,
-                progress_callback=progress_callback,
-                **kwargs,
-            )
-
-        # Remove NaNs
-        r = r[np.isfinite(A)]
-        A = A[np.isfinite(A)]
-
-        #
-        # Build series
-        #
-        series += [
-            dict(
-                name=xname,
-                x=r,
-                y=A,
-            )
-        ]
-    except CannotPerformAnalysisError as exc:
-        alerts.append(
-            make_alert_entry(
-                "warning", surface.name, xname, str(exc)
+    for series_name, container in directions:
+        # TODO: set_progress(i + 1, n) can report progress > 100% (e.g. on the
+        # final step where i + 1 can exceed n); clamp the reported value to n.
+        progress_callback = (
+            None
+            if progress_recorder is None
+            else lambda i, n, offset=offset: progress_recorder.set_progress(
+                offset + i + 1, nb_steps
             )
         )
+
+        try:
+            with timer("compute"):
+                r, A = log_average(
+                    container,
+                    funcname_profile,
+                    unit,
+                    progress_callback=progress_callback,
+                    **kwargs,
+                )
+
+            # Remove NaNs
+            r = r[np.isfinite(A)]
+            A = A[np.isfinite(A)]
+
+            #
+            # Build series; the one along y is hidden by default, as for a
+            # single measurement, even where the one along x could not be had
+            #
+            series += [
+                dict(
+                    name=series_name,
+                    x=r,
+                    y=A,
+                    **({} if series_name == xname else {"visible": False}),
+                )
+            ]
+        except CannotPerformAnalysisError as exc:
+            alerts.append(
+                make_alert_entry(
+                    "warning", surface.name, series_name, str(exc)
+                )
+            )
+        offset += len(container)
 
     # Return metadata for results as a dictionary (to be stored in the postgres database)
     result = dict(
