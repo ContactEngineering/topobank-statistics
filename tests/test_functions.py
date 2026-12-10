@@ -1025,3 +1025,11 @@ def test_roughness_parameters_no_trimmed_row_when_clean(simple_linear_2d_topogra
         AnalysisResultMock(topography)
     )
     assert not [r for r in result if r["quantity"] == "RMS slope, outliers excluded"]
+
+
+def test_power_spectral_density_download_readme_states_wavevector_convention():
+    """Downloads say that wavevectors include the factor 2π (topobank#373)."""
+    from topobank_statistics.workflows import PowerSpectralDensity
+
+    readme = PowerSpectralDensity.Meta.download_readme
+    assert "q = 2π/λ" in readme

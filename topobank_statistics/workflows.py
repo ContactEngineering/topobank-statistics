@@ -572,6 +572,22 @@ class PowerSpectralDensity(WorkflowImplementation):
         )
         reference_url = f"{CE_PAPER_URL}#stmpac860as4-6"
 
+        # Documentation of the output files, included in the README of a
+        # downloaded ZIP archive of these results
+        download_readme = """\
+Contents of a power-spectral density result
+===========================================
+
+The x values of the PSD series are angular wavevectors q = 2π/λ, where λ is
+the wavelength. They include the factor 2π: to convert to spatial
+frequencies 1/λ, divide by 2π. The unit of q is the inverse of the length unit
+of the measurement.
+
+The 1D PSDs along x and y have units of length³. The 2D PSD is reported as
+q/π × C2D(q), which makes it directly comparable to the 1D PSD and gives it
+the same unit.
+"""
+
         implementations = {
             Topography: "topography_implementation",
             Surface: "surface_implementation",
