@@ -1509,15 +1509,15 @@ def _workflow_for_surface(
             A = A[np.isfinite(A)]
 
             #
-            # Build series; everything but the first is hidden by default, as
-            # for a single measurement
+            # Build series; the one along y is hidden by default, as for a
+            # single measurement, even where the one along x could not be had
             #
             series += [
                 dict(
                     name=series_name,
                     x=r,
                     y=A,
-                    **({} if len(series) == 0 else {"visible": False}),
+                    **({} if series_name == xname else {"visible": False}),
                 )
             ]
         except CannotPerformAnalysisError as exc:

@@ -735,6 +735,32 @@ def test_surface_average_along_y(simple_surface, workflow, kwargs, xname, yname,
     assert_allclose(result["series"][1]["y"], y_expected[finite])
 
 
+def test_average_along_y_is_hidden_where_along_x_fails(simple_surface, monkeypatch):
+    """Visibility follows the direction, not which series came out first."""
+    from SurfaceTopography.Exceptions import CannotPerformAnalysisError
+
+    import topobank_statistics.workflows as workflows
+
+    def log_average(container, *args, **kwargs):
+        if not isinstance(container, workflows.TransposedContainerProxy):
+            raise CannotPerformAnalysisError("Not along x.")
+        return workflows_log_average(container, *args, **kwargs)
+
+    workflows_log_average = workflows.log_average
+    monkeypatch.setattr(workflows, "log_average", log_average)
+    # The alert names the dataset
+    simple_surface.name = "Dataset"
+
+    result = PowerSpectralDensity(nb_points_per_decade=3).surface_implementation(
+        AnalysisResultMock(simple_surface)
+    )
+
+    (series,) = result["series"]
+    assert series["name"] == "1D PSD along y"
+    assert series["visible"] is False
+    assert len(result["alerts"]) == 1
+
+
 def test_surface_of_line_scans_has_no_average_along_y(simple_surface):
     line_scans = [t for t in simple_surface.topography_set.all() if t.read().dim == 1]
     simple_surface._c = line_scans
