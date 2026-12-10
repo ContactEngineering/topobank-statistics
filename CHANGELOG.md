@@ -19,6 +19,7 @@ v1.8.1 (not yet released)
 -------------------------
 
 - MAINT: Works with TopoBank 1.75
+- DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ
 
 v1.8.0 (02Aug26)
 ----------------
