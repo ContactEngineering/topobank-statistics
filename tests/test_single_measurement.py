@@ -34,6 +34,13 @@ class _Measurements:
     def all(self):
         return self._measurements
 
+    def filter(self, resolution_y__isnull):
+        # Maps have a y resolution, line scans do not
+        return [
+            m for m in self._measurements
+            if (m.read().dim == 2) != resolution_y__isnull
+        ]
+
 
 class _Dataset:
     """Stands in for a Surface, as the `simple_surface` fixture does."""

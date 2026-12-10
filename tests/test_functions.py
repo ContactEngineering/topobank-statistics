@@ -5,6 +5,7 @@ import pint
 import pytest
 from numpy.testing import assert_allclose
 from SurfaceTopography import NonuniformLineScan, Topography
+from SurfaceTopography.Container.Averaging import log_average
 from topobank.analysis.registry import get_workflow_names
 from topobank.testing.utils import AnalysisResultMock, FakeTopographyModel
 
@@ -624,6 +625,10 @@ def simple_surface():
         def all(self):
             return self._c
 
+        def filter(self, resolution_y__isnull):
+            # Maps have a y resolution, line scans do not
+            return [t for t in self._c if (t.read().dim == 2) != resolution_y__isnull]
+
     class WrapSurface:
         def __init__(self, c):
             self._c = c
@@ -692,6 +697,53 @@ def test_psd_for_surface(simple_surface):
         y_actual = y_actual.compressed()
     assert_allclose(expected_result["series"][0]["x"], x_actual, rtol=1e-6)
     assert_allclose(expected_result["series"][0]["y"], y_actual, rtol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "workflow,kwargs,xname,yname,function_name",
+    [
+        (PowerSpectralDensity, dict(nb_points_per_decade=3), "1D PSD along x",
+         "1D PSD along y", "power_spectrum_from_profile"),
+        (Autocorrelation, dict(nb_points_per_decade=3), "Along x", "Along y",
+         "autocorrelation_from_profile"),
+        (VariableBandwidth, {}, "Profile decomposition along x",
+         "Profile decomposition along y", "variable_bandwidth_from_profile"),
+    ],
+)
+def test_surface_average_along_y(simple_surface, workflow, kwargs, xname, yname,
+                                 function_name):
+    """The average along y covers the maps only (topobank-statistics#31)."""
+    result = workflow(**kwargs).surface_implementation(
+        AnalysisResultMock(simple_surface)
+    )
+
+    names = [s["name"] for s in result["series"]]
+    assert names == [xname, yname]
+    assert result["series"][1]["visible"] is False
+    assert result["alerts"] == []
+
+    # The only map of the fixture is the first measurement; along y, it alone
+    # makes up the average
+    (topography_map,) = simple_surface.topography_set.filter(resolution_y__isnull=False)
+    unit = result["xunit"].replace("⁻¹", "")
+    x_expected, y_expected = log_average(
+        [topography_map.read().transpose()], function_name, unit,
+        nb_points_per_decade=kwargs.get("nb_points_per_decade", 10),
+    )
+    finite = np.isfinite(y_expected)
+    assert_allclose(result["series"][1]["x"], x_expected[finite])
+    assert_allclose(result["series"][1]["y"], y_expected[finite])
+
+
+def test_surface_of_line_scans_has_no_average_along_y(simple_surface):
+    line_scans = [t for t in simple_surface.topography_set.all() if t.read().dim == 1]
+    simple_surface._c = line_scans
+
+    result = PowerSpectralDensity(nb_points_per_decade=3).surface_implementation(
+        AnalysisResultMock(simple_surface)
+    )
+
+    assert [s["name"] for s in result["series"]] == ["1D PSD along x"]
 
 
 def test_autocorrelation_for_surface(simple_surface):
