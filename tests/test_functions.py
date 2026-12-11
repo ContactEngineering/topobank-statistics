@@ -698,6 +698,18 @@ def test_psd_for_surface(simple_surface):
     assert_allclose(expected_result["series"][0]["x"], x_actual, rtol=1e-6)
     assert_allclose(expected_result["series"][0]["y"], y_actual, rtol=1e-6)
 
+    # The median of the measurements, with its quartiles and the number of
+    # measurements in each bin (topobank#1203, #1221)
+    assert result["aggregate"] == "median"
+    series = result["series"][0].dict
+    assert len(series["y_lower_quartile"]) == len(series["y"])
+    y, lower, upper, nb = (
+        np.ma.compressed(series[key])
+        for key in ("y", "y_lower_quartile", "y_upper_quartile", "nb_measurements")
+    )
+    assert (lower <= y).all() and (y <= upper).all()
+    assert set(nb.tolist()) <= {1, 2}
+
 
 @pytest.mark.parametrize(
     "workflow,kwargs,xname,yname,function_name",
@@ -741,13 +753,13 @@ def test_average_along_y_is_hidden_where_along_x_fails(simple_surface, monkeypat
 
     import topobank_statistics.workflows as workflows
 
-    def log_average(container, *args, **kwargs):
+    def log_median(container, *args, **kwargs):
         if not isinstance(container, workflows.TransposedContainerProxy):
             raise CannotPerformAnalysisError("Not along x.")
-        return workflows_log_average(container, *args, **kwargs)
+        return workflows_log_median(container, *args, **kwargs)
 
-    workflows_log_average = workflows.log_average
-    monkeypatch.setattr(workflows, "log_average", log_average)
+    workflows_log_median = workflows.log_median
+    monkeypatch.setattr(workflows, "log_median", log_median)
     # The alert names the dataset
     simple_surface.name = "Dataset"
 
