@@ -3,7 +3,6 @@ from typing import Union
 import numpy as np
 from muTimer import Timer
 from scipy.special import erfcinv
-from SurfaceTopography.Container.Averaging import log_average
 from SurfaceTopography.Container.common import suggest_length_unit
 from SurfaceTopography.Container.ScaleDependentStatistics import \
     scale_dependent_statistical_property
@@ -16,6 +15,8 @@ from topobank.analysis.workflows import (ContainerProxy,
                                          reasonable_bins_argument, wrap_series)
 from topobank.files.models import ManifestSet
 from topobank.manager.models import Surface, Topography
+
+from .averaging import log_median
 
 APP_NAME = "topobank_statistics"
 VIZ_ROUGHNESS_PARAMETERS = "roughness-parameters"
@@ -586,6 +587,11 @@ of the measurement.
 The 1D PSDs along x and y have units of length³. The 2D PSD is reported as
 q/π × C2D(q), which makes it directly comparable to the 1D PSD and gives it
 the same unit.
+
+For a dataset, each series is the median over its measurements at every
+wavevector. Its file also holds the quartiles (y_lower_quartile and
+y_upper_quartile, the 25th and 75th percentile) and the number of measurements
+that contribute at that wavevector (nb_measurements).
 """
 
         implementations = {
@@ -1472,11 +1478,13 @@ def _workflow_for_surface(
     timer=None,
     **kwargs,
 ):
-    """Calculate average analysis result for a surface.
+    """Calculate the median analysis result for a surface.
 
-    The profile function is averaged along x over all measurements and, if
+    The profile function is summarized along x over all measurements and, if
     `yname` is given, along y over the measurements that are maps (line scans
-    have no y direction).
+    have no y direction). Each series is the median over the measurements,
+    with the quartiles (`y_lower_quartile`, `y_upper_quartile`) and the number
+    of measurements (`nb_measurements`) in each bin; see `log_median`.
     """
     if timer is None:
         timer = Timer()
@@ -1512,7 +1520,7 @@ def _workflow_for_surface(
 
         try:
             with timer("compute"):
-                r, A = log_average(
+                r, median, lower, upper, nb_measurements = log_median(
                     container,
                     funcname_profile,
                     unit,
@@ -1521,8 +1529,14 @@ def _workflow_for_surface(
                 )
 
             # Remove NaNs
-            r = r[np.isfinite(A)]
-            A = A[np.isfinite(A)]
+            finite = np.isfinite(median)
+            r, median, lower, upper, nb_measurements = (
+                r[finite],
+                median[finite],
+                lower[finite],
+                upper[finite],
+                nb_measurements[finite],
+            )
 
             #
             # Build series; the one along y is hidden by default, as for a
@@ -1532,7 +1546,10 @@ def _workflow_for_surface(
                 dict(
                     name=series_name,
                     x=r,
-                    y=A,
+                    y=median,
+                    y_lower_quartile=lower,
+                    y_upper_quartile=upper,
+                    nb_measurements=nb_measurements,
                     **({} if series_name == xname else {"visible": False}),
                 )
             ]
@@ -1555,6 +1572,8 @@ def _workflow_for_surface(
         yscale="log",
         series=wrap_series(series),
         alerts=alerts,
+        # How the measurements are summarized: each series is their median
+        aggregate="median",
     )
 
     return result
