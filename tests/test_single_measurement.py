@@ -10,13 +10,14 @@ dataset with one measurement must give a proper averaged curve.
 import numpy as np
 import pytest
 from SurfaceTopography import NonuniformLineScan, Topography
-from topobank.testing.utils import AnalysisResultMock
 
 from topobank_statistics.workflows import (Autocorrelation,
                                            PowerSpectralDensity,
                                            ScaleDependentCurvature,
                                            ScaleDependentSlope,
                                            VariableBandwidth)
+
+from .helpers import run_implementation
 
 
 class _Measurement:
@@ -77,8 +78,8 @@ def _line_scan():
     ids=lambda workflow: type(workflow).__name__,
 )
 def test_average_of_single_measurement(workflow, measurement):
-    result = workflow.surface_implementation(
-        AnalysisResultMock(_Dataset(measurement()))
+    result = run_implementation(
+        workflow.surface_implementation, _Dataset(measurement())
     )
 
     # The average of one measurement is a real curve, not an empty result

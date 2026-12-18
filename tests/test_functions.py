@@ -7,7 +7,7 @@ from numpy.testing import assert_allclose
 from SurfaceTopography import NonuniformLineScan, Topography
 from SurfaceTopography.Container.Averaging import log_average
 from topobank.analysis.registry import get_workflow_names
-from topobank.testing.utils import AnalysisResultMock, FakeTopographyModel
+from topobank.testing.utils import FakeTopographyModel
 
 from topobank_statistics.workflows import (Autocorrelation,
                                            CurvatureDistribution,
@@ -20,6 +20,8 @@ from topobank_statistics.workflows import (Autocorrelation,
                                            _chauvenet_outlier_mask,
                                            _slope_outlier_report,
                                            _slope_outlier_stats)
+
+from .helpers import run_implementation
 
 EXPECTED_KEYS_FOR_DIST_ANALYSIS = sorted(
     ["name", "scalars", "xlabel", "ylabel", "xunit", "yunit", "series"]
@@ -56,8 +58,8 @@ def test_height_distribution_simple_line_scan():
 
     topography = FakeTopographyModel(t)
 
-    result = HeightDistribution().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        HeightDistribution().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_DIST_ANALYSIS
@@ -93,8 +95,8 @@ def test_slope_distribution_simple_line_scan():
 
     topography = FakeTopographyModel(t)
 
-    result = SlopeDistribution(bins=3).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        SlopeDistribution(bins=3).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_SLOPE_DIST_ANALYSIS
@@ -134,8 +136,8 @@ def test_curvature_distribution_simple_line_scan():
     bins = np.array(
         (-4.75, -4.25, -3.75, -3.25)
     )  # special for this test in order to know results
-    result = CurvatureDistribution(bins=bins).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        CurvatureDistribution(bins=bins).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_DIST_ANALYSIS
@@ -176,8 +178,8 @@ def test_power_spectrum_simple_nonuniform_linescan():
     t = NonuniformLineScan(x, y, unit=unit).detrend(detrend_mode="center")
     topography = FakeTopographyModel(t)
 
-    result = PowerSpectralDensity().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        PowerSpectralDensity().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
@@ -206,7 +208,9 @@ def test_autocorrelation_simple_nonuniform_topography():
     t = NonuniformLineScan(x, h, unit="nm").detrend("center")
     topography = FakeTopographyModel(t)
 
-    result = Autocorrelation().topography_implementation(AnalysisResultMock(topography))
+    result = run_implementation(
+        Autocorrelation().topography_implementation, topography
+    )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
 
@@ -222,8 +226,8 @@ def test_variable_bandwidth_simple_nonuniform_linescan():
     t = NonuniformLineScan(x, h, unit="nm").detrend("center")
     topography = FakeTopographyModel(t)
 
-    result = VariableBandwidth().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        VariableBandwidth().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
@@ -251,8 +255,8 @@ def simple_linear_2d_topography():
 def test_height_distribution_simple_2d_topography(simple_linear_2d_topography):
     exp_unit = simple_linear_2d_topography.unit
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = HeightDistribution(bins=10).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        HeightDistribution(bins=10).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_DIST_ANALYSIS
@@ -292,8 +296,8 @@ def test_height_distribution_simple_2d_topography(simple_linear_2d_topography):
 def test_slope_distribution_simple_2d_topography(simple_linear_2d_topography):
     # resulting heights follow this function: h(x,y)=-4y+9
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = SlopeDistribution(bins=3).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        SlopeDistribution(bins=3).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_SLOPE_DIST_ANALYSIS
@@ -341,8 +345,8 @@ def test_curvature_distribution_simple_2d_topography(simple_linear_2d_topography
     # resulting heights follow this function: h(x,y)=-4y+9
 
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = CurvatureDistribution(bins=3).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        CurvatureDistribution(bins=3).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_DIST_ANALYSIS
@@ -385,8 +389,8 @@ def test_curvature_distribution_simple_2d_topography_periodic():
     # resulting heights follow this function: h(x,y)=-2y+9
 
     topography = FakeTopographyModel(t)
-    result = CurvatureDistribution(bins=3).topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        CurvatureDistribution(bins=3).topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_DIST_ANALYSIS
@@ -402,8 +406,8 @@ def test_power_spectrum_simple_2d_topography(simple_linear_2d_topography):
     # resulting heights follow this function: h(x,y)=-2y+9
 
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = PowerSpectralDensity().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        PowerSpectralDensity().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
@@ -432,7 +436,9 @@ def test_power_spectrum_simple_2d_topography(simple_linear_2d_topography):
 def test_autocorrelation_simple_2d_topography(simple_linear_2d_topography):
     # resulting heights follow this function: h(x,y)=-2y+9
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = Autocorrelation().topography_implementation(AnalysisResultMock(topography))
+    result = run_implementation(
+        Autocorrelation().topography_implementation, topography
+    )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
 
@@ -444,8 +450,8 @@ def test_autocorrelation_simple_2d_topography(simple_linear_2d_topography):
 def test_scale_dependent_slope_simple_2d_topography(simple_linear_2d_topography):
     # resulting heights follow this function: h(x,y)=-2y+9
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = ScaleDependentSlope().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        ScaleDependentSlope().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
@@ -476,8 +482,8 @@ def test_scale_dependent_slope_simple_2d_topography(simple_linear_2d_topography)
 
 def test_variable_bandwidth_simple_2d_topography(simple_linear_2d_topography):
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = VariableBandwidth().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        VariableBandwidth().topography_implementation, topography
     )
 
     assert sorted(result.keys()) == EXPECTED_KEYS_FOR_PLOT_CARD_ANALYSIS
@@ -490,8 +496,8 @@ def test_roughness_parameters(simple_linear_2d_topography):
     unit = simple_linear_2d_topography.unit
     inverse_unit = "{}⁻¹".format(unit)
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = RoughnessParameters().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        RoughnessParameters().topography_implementation, topography
     )
 
     ureg = pint.UnitRegistry()
@@ -661,8 +667,8 @@ def simple_surface():
 def test_psd_for_surface(simple_surface):
     """Testing PSD for an artificial surface."""
 
-    result = PowerSpectralDensity(nb_points_per_decade=3).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        PowerSpectralDensity(nb_points_per_decade=3).surface_implementation, simple_surface
     )
 
     expected_result = {
@@ -701,7 +707,7 @@ def test_psd_for_surface(simple_surface):
     # The median of the measurements, with its quartiles and the number of
     # measurements in each bin (topobank#1203, #1221)
     assert result["aggregate"] == "median"
-    series = result["series"][0].dict
+    series = result["series"][0]
     assert len(series["y_lower_quartile"]) == len(series["y"])
     y, lower, upper, nb = (
         np.ma.compressed(series[key])
@@ -725,8 +731,8 @@ def test_psd_for_surface(simple_surface):
 def test_surface_average_along_y(simple_surface, workflow, kwargs, xname, yname,
                                  function_name):
     """The average along y covers the maps only (topobank-statistics#31)."""
-    result = workflow(**kwargs).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        workflow(**kwargs).surface_implementation, simple_surface
     )
 
     names = [s["name"] for s in result["series"]]
@@ -763,8 +769,8 @@ def test_average_along_y_is_hidden_where_along_x_fails(simple_surface, monkeypat
     # The alert names the dataset
     simple_surface.name = "Dataset"
 
-    result = PowerSpectralDensity(nb_points_per_decade=3).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        PowerSpectralDensity(nb_points_per_decade=3).surface_implementation, simple_surface
     )
 
     (series,) = result["series"]
@@ -777,8 +783,8 @@ def test_surface_of_line_scans_has_no_average_along_y(simple_surface):
     line_scans = [t for t in simple_surface.topography_set.all() if t.read().dim == 1]
     simple_surface._c = line_scans
 
-    result = PowerSpectralDensity(nb_points_per_decade=3).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        PowerSpectralDensity(nb_points_per_decade=3).surface_implementation, simple_surface
     )
 
     assert [s["name"] for s in result["series"]] == ["1D PSD along x"]
@@ -787,8 +793,8 @@ def test_surface_of_line_scans_has_no_average_along_y(simple_surface):
 def test_autocorrelation_for_surface(simple_surface):
     """Testing autocorrelation for an artificial surface."""
 
-    result = Autocorrelation(nb_points_per_decade=3).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        Autocorrelation(nb_points_per_decade=3).surface_implementation, simple_surface
     )
 
     expected_result = {
@@ -827,8 +833,8 @@ def test_autocorrelation_for_surface(simple_surface):
 def test_variable_bandwidth_for_surface(simple_surface):
     """Testing variable bandwidth for an artificial surface."""
 
-    result = VariableBandwidth().surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        VariableBandwidth().surface_implementation, simple_surface
     )
 
     expected_result = {
@@ -867,8 +873,8 @@ def test_variable_bandwidth_for_surface(simple_surface):
 def test_scale_dependent_slope_for_surface(simple_surface):
     """Testing scale-dependent slope for an artificial surface."""
 
-    result = ScaleDependentSlope(nb_points_per_decade=3).surface_implementation(
-        AnalysisResultMock(simple_surface)
+    result = run_implementation(
+        ScaleDependentSlope(nb_points_per_decade=3).surface_implementation, simple_surface
     )
 
     expected_result = {
@@ -1017,8 +1023,8 @@ def test_roughness_parameters_reports_trimmed_rms_slope_with_outlier():
     t = Topography(heights, physical_sizes=(nx, ny), unit="nm")
     topography = FakeTopographyModel(t)
 
-    result = RoughnessParameters().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        RoughnessParameters().topography_implementation, topography
     )
 
     trimmed = [r for r in result if r["quantity"] == "RMS slope, outliers excluded"]
@@ -1033,8 +1039,8 @@ def test_roughness_parameters_reports_trimmed_rms_slope_with_outlier():
 def test_roughness_parameters_no_trimmed_row_when_clean(simple_linear_2d_topography):
     # Constant slopes -> no outliers -> no "outliers excluded" rows.
     topography = FakeTopographyModel(simple_linear_2d_topography)
-    result = RoughnessParameters().topography_implementation(
-        AnalysisResultMock(topography)
+    result = run_implementation(
+        RoughnessParameters().topography_implementation, topography
     )
     assert not [r for r in result if r["quantity"] == "RMS slope, outliers excluded"]
 
@@ -1045,3 +1051,31 @@ def test_power_spectral_density_download_readme_states_wavevector_convention():
 
     readme = PowerSpectralDensity.Meta.download_readme
     assert "q = 2π/λ" in readme
+
+
+@pytest.mark.django_db
+def test_series_are_written_with_a_copy_in_the_database():
+    """Each data series goes into a file of its own, which the result names and
+    of which the database keeps a copy, so that a plot needs no request to the
+    object store."""
+    from topobank.files.models import Manifest
+    from topobank.testing.factories import ManifestSetFactory
+    from topobank.testing.utils import AnalysisResultMock
+
+    x = np.array((1, 2, 3, 4, 5))
+    t = NonuniformLineScan(x, 2 * x**2, unit="nm").detrend(detrend_mode="center")
+    analysis = AnalysisResultMock(FakeTopographyModel(t), folder=ManifestSetFactory())
+
+    result = PowerSpectralDensity().topography_implementation(analysis)
+
+    assert [entry["file"] for entry in result["series"]] == [
+        f"series-{i}.json" for i in range(len(result["series"]))
+    ]
+    for entry in result["series"]:
+        manifest = Manifest.with_content.get(
+            folder=analysis.folder, filename=entry["file"]
+        )
+        assert manifest.cached_content is not None
+        series = analysis.folder.read_json(entry["file"])
+        assert series["name"] == entry["name"]
+        assert entry["nbDataPoints"] == len(series["x"])
