@@ -31,8 +31,7 @@ GAUSSIAN_FIT_SERIES_NAME = "Gaussian fit"
 
 def _store_series(folder, series, primary_key="x"):
     """Write each data series into a file of its own, `series-<i>.json` in
-    `folder`, with a copy in the database so that plots read them without a
-    request to storage, and return their entries for the result (see
+    `folder`, and return their entries for the result (see
     `topobank.analysis.workflows.series_entry`)."""
     if folder is None:
         raise ValueError(
@@ -42,7 +41,7 @@ def _store_series(folder, series, primary_key="x"):
     entries = []
     for i, s in enumerate(series):
         filename = f"series-{i}.json"
-        folder.save_json(filename, s, cache_in_db=True)
+        folder.save_json(filename, s)
         entries.append(series_entry(s, filename, primary_key=primary_key))
     return entries
 

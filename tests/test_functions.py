@@ -1054,10 +1054,11 @@ def test_power_spectral_density_download_readme_states_wavevector_convention():
 
 
 @pytest.mark.django_db
-def test_series_are_written_with_a_copy_in_the_database():
-    """Each data series goes into a file of its own, which the result names and
-    of which the database keeps a copy, so that a plot needs no request to the
-    object store."""
+def test_series_are_written_into_files_of_their_own():
+    """Each data series goes into a file of its own, which the result names:
+    a small file the system writes, which TopoBank's file cache keeps once
+    read."""
+    from topobank.files.cache import is_cacheable
     from topobank.files.models import Manifest
     from topobank.testing.factories import ManifestSetFactory
     from topobank.testing.utils import AnalysisResultMock
@@ -1072,10 +1073,8 @@ def test_series_are_written_with_a_copy_in_the_database():
         f"series-{i}.json" for i in range(len(result["series"]))
     ]
     for entry in result["series"]:
-        manifest = Manifest.with_content.get(
-            folder=analysis.folder, filename=entry["file"]
-        )
-        assert manifest.cached_content is not None
+        manifest = Manifest.objects.get(folder=analysis.folder, filename=entry["file"])
+        assert is_cacheable(manifest)
         series = analysis.folder.read_json(entry["file"])
         assert series["name"] == entry["name"]
         assert entry["nbDataPoints"] == len(series["x"])
