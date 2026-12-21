@@ -18,8 +18,8 @@ Style for this changelog (keep to it so entries stay uniform):
 v1.8.1 (not yet released)
 -------------------------
 
-- PERF: The curves of a plot are written as small files that TopoBank keeps in its
-  cache, so a plot of many measurements no longer requests each from storage
+- MAINT: The curves of a plot are written into files of their own instead of the
+  deprecated split dictionary
 - MAINT: Works with TopoBank 1.75
 - BUG: The averages over a dataset of the PSD, autocorrelation and variable-bandwidth
   analysis are available along y again, computed from the maps of the dataset
