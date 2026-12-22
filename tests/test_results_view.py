@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
-from topobank.analysis.models import Workflow, WorkflowResult
+from topobank.analysis.models import Workflow
+from topobank.files.models import ManifestSet
 from topobank.manager.utils import subjects_to_base64
 from topobank.testing.factories import (SurfaceFactory, Topography2DFactory,
                                         TopographyAnalysisFactory)
@@ -82,13 +83,12 @@ def test_roughness_params_rounded(
     request.user = topo.surface.created_by
     request.session = {}
 
-    # The rows are the top level of the result file: the table reads the
-    # metadata, which may come from the database, not the full result
+    # The rows are the top level of the result: the table reads it from the
+    # database, not from the object store
     mocker.patch.object(
-        WorkflowResult,
-        "result",
-        new_callable=mocker.PropertyMock,
-        side_effect=AssertionError("the full result was read"),
+        ManifestSet,
+        "open_file",
+        side_effect=AssertionError("the result was read from storage"),
     )
     response = roughness_parameters_card_view(request)
     assert response.status_code == 200
