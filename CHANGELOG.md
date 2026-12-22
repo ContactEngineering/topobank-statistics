@@ -15,19 +15,19 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.8.1 (not yet released)
--------------------------
+v1.9.0 (22Dec26)
+----------------
 
-- MAINT: Works with TopoBank 1.75
-- BUILD: The package can be published to PyPI again; topobank-rest-api, which is not
-  on PyPI, is installed alongside it instead of being a dependency
-- BUG: The averages over a dataset of the PSD, autocorrelation and variable-bandwidth
-  analysis are available along y again, computed from the maps of the dataset
-- DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ
 - ENH: The PSD, autocorrelation and variable-bandwidth analyses of a dataset are the
   median over its measurements, with quartiles, instead of the mean; they are recomputed
+- BUG: The averages over a dataset of the PSD, autocorrelation and variable-bandwidth
+  analysis are available along y again, computed from the maps of the dataset
 - PERF: The table of roughness parameters no longer reads a file from storage for
   each measurement, where TopoBank keeps the results' metadata in its database
+- DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ
+- MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.5
+- BUILD: The package can be published to PyPI again; topobank-rest-api, which is not
+  on PyPI, is installed alongside it instead of being a dependency
 
 v1.8.0 (02Aug26)
 ----------------
