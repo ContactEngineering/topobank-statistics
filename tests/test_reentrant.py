@@ -6,7 +6,6 @@ import pytest
 from SurfaceTopography.Exceptions import ReentrantDataError
 from SurfaceTopography.IO import read_topography
 
-from topobank.testing.utils import AnalysisResultMock
 from topobank_statistics.workflows import (
     Autocorrelation,
     CurvatureDistribution,
@@ -16,6 +15,7 @@ from topobank_statistics.workflows import (
     SlopeDistribution,
 )
 
+from .helpers import run_implementation
 from .test_functions import FakeTopographyModel
 
 
@@ -48,4 +48,4 @@ def reentrant_line_scan():
 def test_raises_reentrant_data_error(reentrant_line_scan, analysis_class):
     topo = FakeTopographyModel(reentrant_line_scan)
     with pytest.raises(ReentrantDataError):
-        analysis_class().topography_implementation(AnalysisResultMock(topo))
+        run_implementation(analysis_class().topography_implementation, topo)

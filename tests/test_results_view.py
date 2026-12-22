@@ -83,12 +83,12 @@ def test_roughness_params_rounded(
     request.user = topo.surface.created_by
     request.session = {}
 
-    # The rows are the top level of the result: the table reads it from the
-    # database, not from the object store
+    # The rows are the result, which the table reads from the database, not
+    # from the object store
     mocker.patch.object(
         ManifestSet,
         "open_file",
-        side_effect=AssertionError("the result was read from storage"),
+        side_effect=AssertionError("a file was read from storage"),
     )
     response = roughness_parameters_card_view(request)
     assert response.status_code == 200

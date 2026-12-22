@@ -12,7 +12,8 @@ from topobank.analysis.registry import register_implementation
 from topobank.analysis.workflows import (ContainerProxy,
                                          WorkflowImplementation,
                                          make_alert_entry,
-                                         reasonable_bins_argument, wrap_series)
+                                         reasonable_bins_argument,
+                                         series_entry)
 from topobank.files.models import ManifestSet
 from topobank.manager.models import Surface, Topography
 
@@ -26,6 +27,23 @@ VIZ_ROUGHNESS_PARAMETERS = "roughness-parameters"
 CE_PAPER_URL = "https://iopscience.iop.org/article/10.1088/2051-672X/ac860a"
 
 GAUSSIAN_FIT_SERIES_NAME = "Gaussian fit"
+
+
+def _store_series(folder, series, primary_key="x"):
+    """Write each data series into a file of its own, `series-<i>.json` in
+    `folder`, and return their entries for the result (see
+    `topobank.analysis.workflows.series_entry`)."""
+    if folder is None:
+        raise ValueError(
+            "The data series of a result are written into its folder, but no "
+            "folder was given."
+        )
+    entries = []
+    for i, s in enumerate(series):
+        filename = f"series-{i}.json"
+        folder.save_json(filename, s)
+        entries.append(series_entry(s, filename, primary_key=primary_key))
+    return entries
 
 
 class HeightDistribution(WorkflowImplementation):
@@ -115,7 +133,9 @@ class HeightDistribution(WorkflowImplementation):
             ylabel="Probability density",
             xunit="" if unit is None else unit,
             yunit="" if unit is None else "{}⁻¹".format(unit),
-            series=wrap_series(series),
+            series=_store_series(
+                analysis.folder if folder is None else folder, series
+            ),
         )
 
 
@@ -463,7 +483,7 @@ class SlopeDistribution(WorkflowImplementation):
             xunit="1",
             yunit="1",
             scalars=scalars,
-            series=wrap_series(series),
+            series=_store_series(analysis.folder, series),
             alerts=alerts,
         )
 
@@ -557,7 +577,7 @@ class CurvatureDistribution(WorkflowImplementation):
             ylabel="Probability density",
             xunit=inverse_unit,
             yunit=unit,
-            series=wrap_series(series),
+            series=_store_series(analysis.folder, series),
         )
 
 
@@ -887,7 +907,7 @@ def scale_dependent_roughness_parameter(
         yunit=yunit.format(unit),
         xscale="log",
         yscale="log",
-        series=wrap_series(series),
+        series=_store_series(folder, series),
         alerts=alerts,
     )
 
@@ -954,7 +974,7 @@ def scale_dependent_roughness_parameter_for_surface(
         yunit=yunit.format(unit),
         xscale="log",
         yscale="log",
-        series=wrap_series(series),
+        series=_store_series(folder, series),
         alerts=alerts,
     )
 
@@ -1447,7 +1467,7 @@ def _workflow(
         yunit=yunit.format(unit),
         xscale="log",
         yscale="log",
-        series=wrap_series(series),
+        series=_store_series(folder, series),
         alerts=alerts,
     )
 
@@ -1570,7 +1590,7 @@ def _workflow_for_surface(
         yunit=yunit.format(unit),
         xscale="log",
         yscale="log",
-        series=wrap_series(series),
+        series=_store_series(folder, series),
         alerts=alerts,
         # How the measurements are summarized: each series is their median
         aggregate="median",

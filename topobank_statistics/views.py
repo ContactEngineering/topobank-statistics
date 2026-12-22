@@ -55,10 +55,9 @@ def roughness_parameters_card_view(request, **kwargs):
 
     data = []
     for analysis in analyses_success:
-        # The rows sit at the top level of the result, which has no data series
-        # to fetch, and the result is read from the database rather than the
-        # object store. A copy, since the rows are changed below and the result
-        # is cached on the instance.
+        # The rows are the result, which comes from the database rather than
+        # the object store. A copy, since the rows are changed below and the
+        # result is cached on the instance.
         analysis_result = copy.deepcopy(analysis.result)
 
         for d in analysis_result:

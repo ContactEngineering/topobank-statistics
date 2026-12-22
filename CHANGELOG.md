@@ -25,6 +25,8 @@ v1.9.0 (22Dec26)
 - PERF: The table of roughness parameters no longer reads a file from storage for
   each measurement, where TopoBank keeps the results' metadata in its database
 - DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ
+- MAINT: The curves of a plot are written into files of their own instead of the
+  deprecated split dictionary
 - MAINT: Works with TopoBank 1.77 and topobank-rest-api 1.2
 - BUILD: The package can be published to PyPI again; topobank-rest-api, which is not
   on PyPI, is installed alongside it instead of being a dependency
