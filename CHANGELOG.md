@@ -19,6 +19,8 @@ v1.8.1 (not yet released)
 -------------------------
 
 - MAINT: Works with TopoBank 1.75
+- BUILD: The package can be published to PyPI again; topobank-rest-api, which is not
+  on PyPI, is installed alongside it instead of being a dependency
 - BUG: The averages over a dataset of the PSD, autocorrelation and variable-bandwidth
   analysis are available along y again, computed from the maps of the dataset
 - DOC: Downloaded power-spectral densities state that wavevectors are 2π/λ

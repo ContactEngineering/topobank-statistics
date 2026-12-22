@@ -30,7 +30,9 @@ classifiers = [
 dependencies = [
     'SurfaceTopography>=1.14.0',
     'pint',
-    'topobank-rest-api @ git+https://github.com/ContactEngineering/topobank-rest-api.git@main',
+    # Like topobank, topobank-rest-api is not on PyPI, which rejects
+    # dependencies given as URLs; it is installed alongside this plugin
+    #'topobank-rest-api',
 ]
 
 [project.optional-dependencies]
@@ -50,9 +52,6 @@ repository = 'https://github.com/ContactEngineering/topobank-statistics'
 
 [tool.hatch.version]
 source = "vcs"
-
-[tool.hatch.metadata]
-allow-direct-references = true
 
 [tool.coverage.run]
 # Generated migration modules would dilute the coverage numbers
