@@ -15,6 +15,12 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
+v1.9.1 (23Dec26)
+----------------
+- CI: A release tag creates its page on GitHub from the changelog and uploads the
+  package to PyPI
+- CI: New commits are checked for passwords, keys and tokens
+
 v1.9.0 (22Dec26)
 ----------------
 
