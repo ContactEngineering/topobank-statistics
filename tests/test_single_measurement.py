@@ -35,11 +35,12 @@ class _Measurements:
     def all(self):
         return self._measurements
 
-    def filter(self, resolution_y__isnull):
+    def filter(self, resolution_y__isnull=None, unit__isnull=None):
         # Maps have a y resolution, line scans do not
         return [
             m for m in self._measurements
-            if (m.read().dim == 2) != resolution_y__isnull
+            if (resolution_y__isnull is None or (m.read().dim == 2) != resolution_y__isnull)
+            and (unit__isnull is None or (m.read().unit is None) == unit__isnull)
         ]
 
 

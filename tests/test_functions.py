@@ -14,6 +14,7 @@ from topobank_statistics.workflows import (Autocorrelation,
                                            HeightDistribution,
                                            PowerSpectralDensity,
                                            RoughnessParameters,
+                                           ScaleDependentCurvature,
                                            ScaleDependentSlope,
                                            SlopeDistribution,
                                            VariableBandwidth,
@@ -618,6 +619,8 @@ def test_roughness_parameters(simple_linear_2d_topography):
 @pytest.fixture
 def simple_surface():
     class WrapTopography:
+        name = "a measurement"
+
         def __init__(self, t):
             self._t = t
 
@@ -631,11 +634,17 @@ def simple_surface():
         def all(self):
             return self._c
 
-        def filter(self, resolution_y__isnull):
+        def filter(self, resolution_y__isnull=None, unit__isnull=None):
             # Maps have a y resolution, line scans do not
-            return [t for t in self._c if (t.read().dim == 2) != resolution_y__isnull]
+            return [
+                t for t in self._c
+                if (resolution_y__isnull is None or (t.read().dim == 2) != resolution_y__isnull)
+                and (unit__isnull is None or (t.read().unit is None) == unit__isnull)
+            ]
 
     class WrapSurface:
+        name = "simple surface"
+
         def __init__(self, c):
             self._c = c
 
@@ -1077,3 +1086,55 @@ def test_series_are_written_into_files_of_their_own():
         series = analysis.folder.read_json(entry["file"])
         assert series["name"] == entry["name"]
         assert entry["nbDataPoints"] == len(series["x"])
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [
+        PowerSpectralDensity(nb_points_per_decade=3),
+        Autocorrelation(nb_points_per_decade=3),
+        VariableBandwidth(),
+        ScaleDependentSlope(nb_points_per_decade=3),
+        ScaleDependentCurvature(nb_points_per_decade=3),
+    ],
+)
+def test_surface_leaves_out_measurements_without_unit(simple_surface, workflow):
+    """Files of x,y,z points carry no unit and the user may not have set one.
+    Such a measurement used to fail the summary of its whole dataset."""
+    expected = run_implementation(workflow.surface_implementation, simple_surface)
+
+    measurements = simple_surface.topography_set.all()
+    unitless = type(measurements[0])(Topography(np.random.default_rng(1).random((16, 16)), (1, 1)))
+    unitless.name = "no unit"
+    simple_surface._c = measurements + [unitless]
+    result = run_implementation(workflow.surface_implementation, simple_surface)
+
+    assert [s["name"] for s in result["series"]] == [s["name"] for s in expected["series"]]
+    for series, expected_series in zip(result["series"], expected["series"]):
+        assert_allclose(series["y"], expected_series["y"])
+    assert result["xunit"] == expected["xunit"]
+    (alert,) = [a for a in result["alerts"] if a not in expected["alerts"]]
+    assert "'no unit' has no length unit" in alert["message"]
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [
+        PowerSpectralDensity(nb_points_per_decade=3),
+        ScaleDependentCurvature(nb_points_per_decade=3),
+    ],
+)
+@pytest.mark.parametrize("nb_unitless", [0, 1])
+def test_surface_without_usable_measurements(simple_surface, workflow, nb_unitless):
+    """A dataset without measurements, or with none that has a unit, has
+    nothing to summarize. It used to fail on the unit of the axes."""
+    measurements = simple_surface.topography_set.all()
+    unitless = type(measurements[0])(Topography(np.random.default_rng(1).random((16, 16)), (1, 1)))
+    simple_surface._c = [unitless] * nb_unitless
+
+    result = run_implementation(workflow.surface_implementation, simple_surface)
+
+    assert result["series"] == []
+    assert result["xunit"] == "" and result["yunit"] == ""
+    assert len(result["alerts"]) == nb_unitless + 1
+    assert "nothing to summarize" in result["alerts"][-1]["message"]
