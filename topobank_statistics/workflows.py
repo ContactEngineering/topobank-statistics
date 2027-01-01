@@ -912,6 +912,37 @@ def scale_dependent_roughness_parameter(
     )
 
 
+def _measurements_with_unit(surface, alerts, **filters):
+    """
+    The measurements of a dataset that can be summarized, with the length unit
+    to report in. A measurement without a length unit (files of x,y,z points
+    carry none, and the user may not have set one) cannot be put on a common
+    axis with the others: it is left out, with an alert.
+
+    The unit is `None` if no measurement is left, or if the dataset has none.
+    """
+    for measurement in surface.topography_set.filter(unit__isnull=True, **filters):
+        alerts.append(
+            dict(
+                alert_class="alert-warning",
+                message=f"The measurement '{measurement.name}' has no length "
+                "unit and is left out. Set its unit to include it.",
+            )
+        )
+    measurements = surface.topography_set.filter(unit__isnull=False, **filters)
+    if len(measurements) == 0:
+        return measurements, None
+    return measurements, suggest_length_unit(ContainerProxy(measurements), "log")
+
+
+def _no_measurements_alert(surface):
+    return dict(
+        alert_class="alert-warning",
+        message=f"The dataset '{surface.name}' has no measurements with a "
+        "length unit, so there is nothing to summarize.",
+    )
+
+
 def scale_dependent_roughness_parameter_for_surface(
     surface,
     progress_recorder,
@@ -927,11 +958,23 @@ def scale_dependent_roughness_parameter_for_surface(
     if timer is None:
         timer = Timer()
 
-    topographies = ContainerProxy(surface.topography_set.all())
-    unit = suggest_length_unit(topographies, "log")
-
     series = []
     alerts = []
+
+    measurements, unit = _measurements_with_unit(surface, alerts)
+    if unit is None:
+        return dict(
+            name=name,
+            xlabel="Distance",
+            ylabel=ylabel,
+            xunit="",
+            yunit="",
+            xscale="log",
+            yscale="log",
+            series=_store_series(folder, series),
+            alerts=alerts + [_no_measurements_alert(surface)],
+        )
+    topographies = ContainerProxy(measurements)
 
     # Factor of two for curvature
     # TODO: set_progress(i + 1, n) can report progress > 100% (e.g. on the
@@ -1509,19 +1552,36 @@ def _workflow_for_surface(
     if timer is None:
         timer = Timer()
 
-    topographies = ContainerProxy(surface.topography_set.all())
-    unit = suggest_length_unit(topographies, "log")
+    series = []
+    alerts = []
+
+    measurements, unit = _measurements_with_unit(surface, alerts)
+    if unit is None:
+        return dict(
+            name=name,
+            xlabel=xlabel,
+            ylabel=ylabel,
+            xunit="",
+            yunit="",
+            xscale="log",
+            yscale="log",
+            series=_store_series(folder, series),
+            alerts=alerts + [_no_measurements_alert(surface)],
+            aggregate="median",
+        )
+    topographies = ContainerProxy(measurements)
 
     # Directions to average: (series name, container). Along y, only maps
     # contribute; a line scan has no y direction (its `resolution_y` is null).
     directions = [(xname, topographies)]
     if yname is not None:
-        maps = list(surface.topography_set.filter(resolution_y__isnull=False))
+        maps = list(
+            surface.topography_set.filter(
+                resolution_y__isnull=False, unit__isnull=False
+            )
+        )
         if len(maps) > 0:
             directions += [(yname, TransposedContainerProxy(maps))]
-
-    series = []
-    alerts = []
 
     # Progress runs over all directions, one step per measurement and direction
     nb_steps = sum(len(container) for _, container in directions)
