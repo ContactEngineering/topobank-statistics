@@ -15,8 +15,8 @@ Style for this changelog (keep to it so entries stay uniform):
 - Small related fixes may share one bullet. No trailing period on bullets.
 -->
 
-v1.9.2 (not yet released)
--------------------------
+v1.9.2 (02Jan27)
+----------------
 
 - BUG: Analyses of a dataset leave out measurements without a length unit, with a
   note, and report an empty dataset as such; both failed the whole analysis before
